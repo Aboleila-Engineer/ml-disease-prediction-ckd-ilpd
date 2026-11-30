@@ -55,8 +55,8 @@ for name, (X, y) in data.items():
 
 lr = {}
 for name, (X_train, X_test, y_train, y_test) in splits.items():
-    pipe = Pipeline([("prep", preprocessor(X_train, True)), ("model", LogisticRegression(max_iter=5000))])
-    grid = {"model__C": [0.01, 0.1, 1, 10, 100]}
+    pipe = Pipeline([("prep", preprocessor(X_train, True)), ("model", LogisticRegression(solver="liblinear"))])
+    grid = {"model__penalty": ["l1", "l2"], "model__C": [0.01, 0.1, 1, 10, 100]}
     search = GridSearchCV(pipe, grid, cv=5, scoring="balanced_accuracy").fit(X_train, y_train)
     lr[name] = search
     print(name, search.best_params_)
@@ -94,32 +94,36 @@ for name, (X_train, X_test, y_train, y_test) in splits.items():
 
 results = pd.DataFrame(rows)
 results.to_csv("results/results.csv", index=False)
-print(results.to_string())
+for key, m in matrices.items():
+    print(key, m.tolist())
+results
 
 
-for i, name in enumerate(splits, 1):
+fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+for ax, name in zip(axes, splits):
     d = results[results.dataset == name].set_index("model")[["accuracy", "precision", "recall", "f1"]]
-    ax = d.plot.bar(figsize=(7, 4), rot=0, ylim=(0, 1.25))
-    ax.set_title(f"Model comparison: {name}")
+    d.plot.bar(ax=ax, rot=0, ylim=(0, 1.25))
+    ax.set_title(name)
     ax.set_ylabel("score")
-    ax.legend(ncol=4, loc="upper center")
+    ax.legend(ncol=4, loc="upper center", fontsize=8)
     for c in ax.containers:
         ax.bar_label(c, fmt="%.2f", fontsize=7)
-    plt.tight_layout()
-    plt.savefig(f"results/fig_bars_{i}.png", dpi=170)
-    plt.show()
+plt.tight_layout()
+plt.savefig("results/fig1_comparison.png", dpi=170)
+plt.show()
 
-    fig, axes = plt.subplots(1, 3, figsize=(10, 3.2))
-    for ax, m in zip(axes, d.index):
-        ax.imshow(matrices[(name, m)], cmap="Blues")
-        for (r, c), v in np.ndenumerate(matrices[(name, m)]):
-            ax.text(c, r, v, ha="center", va="center", fontsize=12, color="red")
-        ax.set_xticks([0, 1], ["no disease", "disease"])
-        ax.set_yticks([0, 1], ["no disease", "disease"])
-        ax.set_xlabel("predicted")
-        ax.set_ylabel("true")
-        ax.set_title(m, fontsize=10)
-    fig.suptitle(f"Confusion matrices: {name}")
-    plt.tight_layout()
-    plt.savefig(f"results/fig_conf_{i}.png", dpi=170)
-    plt.show()
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
+for ax, name in zip(axes, splits):
+    best = results[results.dataset == name].set_index("model")["f1"].idxmax()
+    ax.imshow(matrices[(name, best)], cmap="Blues")
+    for (r, c), v in np.ndenumerate(matrices[(name, best)]):
+        ax.text(c, r, v, ha="center", va="center", fontsize=14, color="white" if v > matrices[(name, best)].max() / 2 else "black")
+    ax.set_xticks([0, 1], ["no disease", "disease"])
+    ax.set_yticks([0, 1], ["no disease", "disease"])
+    ax.set_xlabel("predicted")
+    ax.set_ylabel("true")
+    ax.set_title(f"{name}\n{best}", fontsize=10)
+plt.tight_layout()
+plt.savefig("results/fig2_confusion.png", dpi=170)
+plt.show()
+print(results.to_string())

@@ -5,7 +5,7 @@ Team: Saad Fakry, Riyad Mohamed, Eyad Mohamed
 Google Colab notebook (Runtime > Run all): https://colab.research.google.com/github/Aboleila-Engineer/ml-disease-prediction-ckd-ilpd/blob/main/ML_Project_Notebook.ipynb
 
 Binary classification (patient has the disease or not) on two datasets, each with three models:
-Logistic Regression, Random Forest, SVM (RBF). Same stratified 80/20 split for every model,
+Logistic Regression, Decision Tree, SVM (RBF). Same stratified 80/20 split for every model,
 hyper-parameters tuned with 5-fold cross-validation on the training set, metrics: accuracy,
 precision, recall, F1 and confusion matrix.
 

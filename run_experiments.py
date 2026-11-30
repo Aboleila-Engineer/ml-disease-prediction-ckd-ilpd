@@ -7,7 +7,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.svm import SVC
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
 
@@ -61,12 +61,12 @@ for name, (X_train, X_test, y_train, y_test) in splits.items():
     lr[name] = search
     print(name, search.best_params_)
 
-rf = {}
+dt = {}
 for name, (X_train, X_test, y_train, y_test) in splits.items():
-    pipe = Pipeline([("prep", preprocessor(X_train, False)), ("model", RandomForestClassifier(random_state=SEED))])
-    grid = {"model__n_estimators": [100, 300], "model__max_depth": [None, 10], "model__min_samples_leaf": [1, 3]}
+    pipe = Pipeline([("prep", preprocessor(X_train, False)), ("model", DecisionTreeClassifier(random_state=SEED))])
+    grid = {"model__max_depth": [2, 3, 5, 10, None], "model__min_samples_leaf": [1, 5, 10]}
     search = GridSearchCV(pipe, grid, cv=5, scoring="balanced_accuracy").fit(X_train, y_train)
-    rf[name] = search
+    dt[name] = search
     print(name, search.best_params_)
 
 svm = {}
@@ -77,7 +77,7 @@ for name, (X_train, X_test, y_train, y_test) in splits.items():
     svm[name] = search
     print(name, search.best_params_)
 
-models = {"Logistic Regression": lr, "Random Forest": rf, "SVM (RBF)": svm}
+models = {"Logistic Regression": lr, "Decision Tree": dt, "SVM (RBF)": svm}
 rows, matrices = [], {}
 for name, (X_train, X_test, y_train, y_test) in splits.items():
     for model_name, searches in models.items():
